@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX — Autonomous Procurement & Execution Engine</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#FFFFFF;
+  --soft:#F6F7FB;
+  --soft2:#FBFBFD;
+  --card:#FFFFFF;
+  --primary:#6C5CE7;
+  --primary-d:#5A48E0;
+  --primary-soft:#EEEBFE;
+  --primary-soft2:#F5F3FE;
+  --text:#1A1B2E;
+  --text2:#4B4E63;
+  --dim:#717488;
+  --faint:#9CA0B3;
+  --border:#E9EAF0;
+  --border2:#F0F1F5;
+  --green:#15A05A; --green-bg:#DEF7E9;
+  --blue:#2E6BE6; --blue-bg:#DEEAFD;
+  --purp:#7A3FE4; --purp-bg:#EEE6FD;
+  --amber:#B26A00; --amber-bg:#FCEFCF;
+  --red:#D6453D; --red-bg:#FCE6E4;
+  --sans:'Inter',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+
+html,body{height:100%;overflow:hidden;background:var(--soft);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR (mirrors the APEX product) ── */
+.sidebar{
+  width:236px;flex-shrink:0;background:var(--bg);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:22px 16px;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:0 6px 14px}
+.brand-logo{
+  width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  background:linear-gradient(150deg,#7B6BF0,#5B48DE);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(108,92,231,.28);
+}
+.brand-logo svg{width:21px;height:21px}
+.brand-name{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.brand-pill{
+  display:inline-flex;align-items:center;gap:6px;margin-top:5px;
+  font-size:10px;font-weight:600;color:var(--dim);
+  background:var(--soft);border:1px solid var(--border);
+  padding:2px 8px;border-radius:20px;
+}
+.brand-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--primary)}
+.brand-sub{font-size:10.5px;color:var(--faint);padding:10px 6px 0;line-height:1.5;border-top:1px solid var(--border2);margin-top:14px}
+
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
+.nav-num{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--faint);padding:0 12px 8px;letter-spacing:.1em}
+.nav-item{
+  display:flex;align-items:center;gap:11px;
+  padding:9px 12px;border-radius:9px;cursor:pointer;
+  font-size:13px;font-weight:500;color:var(--text2);
+  transition:all .14s;user-select:none;
+}
+.nav-item:hover{background:var(--soft)}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(108,92,231,.25)}
+.nav-ico{width:16px;height:16px;flex-shrink:0;opacity:.85}
+.nav-item.active .nav-ico{opacity:1}
+
+.sidebar-foot{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--border2);font-size:10px;color:var(--faint);line-height:1.6}
+.sidebar-foot b{color:var(--dim);font-weight:600}
+
+/* ── MAIN ── */
+.main{flex:1;overflow:hidden;position:relative;background:var(--soft)}
+.page{position:absolute;inset:0;overflow-y:auto;padding:46px 52px 60px;display:none;opacity:0;transition:opacity .22s}
+.page.active{display:block}
+.page.visible{opacity:1}
+.wrap{max-width:920px}
+
+/* type */
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--primary);letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+h1.title{font-size:clamp(28px,3.4vw,42px);font-weight:800;letter-spacing:-.025em;line-height:1.08;margin-bottom:16px}
+.lead{font-size:16px;color:var(--text2);line-height:1.7;max-width:640px;margin-bottom:34px}
+.lead strong{color:var(--text);font-weight:600}
+.kicker{font-size:14px;color:var(--text2);line-height:1.7;max-width:620px;margin:26px 0 0}
+.kicker strong{color:var(--text);font-weight:600}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px 18px}
+.stat .n{font-family:var(--mono);font-size:25px;font-weight:600;line-height:1;margin-bottom:7px;letter-spacing:-.01em}
+.stat .n.amber{color:var(--amber)} .stat .n.red{color:var(--red)} .stat .n.purp{color:var(--primary)} .stat .n.green{color:var(--green)}
+.stat .l{font-size:11px;color:var(--dim);line-height:1.45}
+
+/* problem cards */
+.pcards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:8px}
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:22px;position:relative;overflow:hidden}
+.pcard::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:var(--amber);opacity:.7}
+.pcard .pn{font-family:var(--mono);font-size:27px;font-weight:600;color:var(--amber);line-height:1;margin-bottom:9px}
+.pcard .pt{font-size:13px;font-weight:700;margin-bottom:6px}
+.pcard .pd{font-size:12.5px;color:var(--dim);line-height:1.55}
+
+/* lifecycle pipeline */
+.flow{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:14px}
+.flow-tag{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--primary);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px}
+.stages{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.stg{display:flex;flex-direction:column;align-items:center;position:relative}
+.stg::after{content:'';position:absolute;right:-3px;top:17px;width:6px;height:6px;border-right:1.5px solid var(--faint);border-top:1.5px solid var(--faint);transform:rotate(45deg);opacity:.5}
+.stg:last-child::after{display:none}
+.stg .num{width:34px;height:34px;border-radius:10px;background:var(--primary-soft);border:1px solid #DAD3FB;color:var(--primary);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:13px;margin-bottom:9px}
+.stg .sn{font-size:10px;text-align:center;color:var(--text2);font-weight:500;line-height:1.3;max-width:78px;min-height:26px}
+.stg .tag{font-size:8px;margin-top:5px;font-family:var(--mono);letter-spacing:.04em;font-weight:600;padding:2px 6px;border-radius:20px}
+.stg .tag.a{color:var(--green);background:var(--green-bg)}
+.stg .tag.h{color:var(--amber);background:var(--amber-bg)}
+.flow-foot{margin-top:20px;padding-top:16px;border-top:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.flow-foot .ff{font-size:12.5px;color:var(--text2)}
+.flow-foot .ff b{color:var(--text)}
+.legend{display:flex;gap:16px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.leg .d{width:8px;height:8px;border-radius:50%}
+.leg .d.g{background:var(--green)} .leg .d.a{background:var(--amber)}
+
+/* note band */
+.band{background:var(--primary-soft2);border:1px solid #E4DFFB;border-radius:12px;padding:18px 22px;display:flex;gap:15px;align-items:flex-start;margin-bottom:18px}
+.band .bi{width:30px;height:30px;border-radius:9px;background:#fff;border:1px solid #E4DFFB;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.band .bi svg{width:16px;height:16px}
+.band .bt{font-size:13px;font-weight:700;margin-bottom:4px}
+.band .bd{font-size:12.5px;color:var(--text2);line-height:1.6}
+
+/* dashboards row */
+.dash-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.dash{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 16px}
+.dash .dn{font-size:13px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.dash .dd{font-size:11.5px;color:var(--dim);line-height:1.5}
+.dpill{width:7px;height:7px;border-radius:3px;background:var(--primary)}
+
+/* metric cards */
+.mets{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.met{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px}
+.met .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.met .mn{font-size:13px;font-weight:700}
+.badge{font-family:var(--mono);font-size:9px;padding:3px 9px;border-radius:20px;font-weight:600;letter-spacing:.04em}
+.badge.m{background:var(--blue-bg);color:var(--blue)}
+.badge.e{background:var(--amber-bg);color:var(--amber)}
+.mvals{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px;background:var(--soft);border-radius:11px;margin-bottom:14px}
+.mvals .blk{flex:1}
+.mvals .ml{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.mvals .mnow{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--amber)}
+.mvals .mfut{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--green)}
+.mvals .ar{color:var(--primary);font-size:17px;font-weight:700}
+.mtext{font-size:13px;color:var(--text2);line-height:1.6}
+.mtext strong{color:var(--text);font-weight:600}
+
+/* impact cards */
+.imp{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.icard{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px 22px;display:flex;gap:16px;align-items:flex-start}
+.icard .iv{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1;color:var(--primary);white-space:nowrap;min-width:96px}
+.icard .iv.g{color:var(--green)}
+.icard .il{font-size:13px;font-weight:700;margin-bottom:4px}
+.icard .id{font-size:12px;color:var(--dim);line-height:1.55}
+
+/* strategic block */
+.strat{background:linear-gradient(135deg,#6C5CE7,#5A48E0);border-radius:14px;padding:26px 30px;margin-top:16px;color:#fff}
+.strat .st{font-size:16px;font-weight:700;margin-bottom:8px}
+.strat .sd{font-size:13.5px;line-height:1.65;color:#EDEBFB;max-width:660px}
+.strat .sd strong{color:#fff;font-weight:600}
+
+/* proof - working today groups */
+.work-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:6px}
+.wgroup{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 18px}
+.wgroup .wt{font-size:12px;font-weight:700;margin-bottom:11px;color:var(--primary);letter-spacing:.01em}
+.witem{font-size:12px;color:var(--text2);line-height:1.45;padding:5px 0;display:flex;gap:8px;align-items:flex-start}
+.wcheck{color:var(--green);flex-shrink:0;font-weight:700;font-size:12px;margin-top:1px}
+
+.next-vision{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.nbox{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px 22px}
+.nbox.vision{background:var(--primary-soft2);border-color:#E4DFFB}
+.nbox .nt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:12px}
+.nbox.vision .nt{color:var(--primary)}
+.nitem{font-size:12.5px;color:var(--text2);line-height:1.5;padding:5px 0;display:flex;gap:8px}
+.nitem .na{color:var(--primary);flex-shrink:0}
+.vflow{font-family:var(--mono);font-size:11.5px;color:var(--primary);line-height:1.8;margin-top:6px;font-weight:600}
+.vtext{font-size:13px;color:var(--text2);line-height:1.6;margin-top:10px}
+
+/* award */
+.awards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.award{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px}
+.award.primary{border-color:#D8D1FA;background:var(--primary-soft2)}
+.abadge{display:inline-block;font-family:var(--mono);font-size:9px;font-weight:600;background:var(--primary);color:#fff;padding:3px 9px;border-radius:20px;letter-spacing:.06em;margin-bottom:11px}
+.abadge.alt{background:var(--soft);color:var(--dim);border:1px solid var(--border)}
+.aname{font-size:16px;font-weight:800;margin-bottom:8px}
+.adesc{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* scrollbar */
+.page::-webkit-scrollbar{width:8px}
+.page::-webkit-scrollbar-thumb{background:#DADBE4;border-radius:4px;border:2px solid var(--soft)}
+
+@media (max-width:880px){
+  .sidebar{display:none}
+  .page{padding:32px 22px 50px}
+  .stats,.pcards,.work-grid{grid-template-columns:1fr 1fr}
+  .stages{grid-template-columns:repeat(4,1fr);row-gap:18px}
+  .mets,.imp,.next-vision,.awards,.dash-row{grid-template-columns:1fr}
+}
+
+/* PRINT → clean linear PDF */
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  .sidebar{display:none}
+  .shell{display:block;height:auto}
+  .main{overflow:visible;position:static}
+  .page{display:block!important;opacity:1!important;position:static;page-break-after:always;padding:30px 28px}
+  .strat{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 19h3.4l1.3-3h6.6l1.3 3H20L12 3zm-2 10l2-4.6L14 13h-4z" fill="#fff"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">APEX</div>
+        <div class="brand-pill"><span class="dot"></span>Headout</div>
+      </div>
+    </div>
+    <div class="brand-sub">Autonomous Procurement &amp; Execution Engine</div>
+
+    <nav class="nav">
+      <div class="nav-num">DECK</div>
+      <div class="nav-item active" data-p="overview"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</div>
+      <div class="nav-item" data-p="problem"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>The Problem</div>
+      <div class="nav-item" data-p="solution"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3.2"/></svg>The Solution</div>
+      <div class="nav-item" data-p="metrics"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Metrics</div>
+      <div class="nav-item" data-p="impact"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>Impact</div>
+      <div class="nav-item" data-p="proof"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Proof of Work</div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <b>Team APEX</b><br>Ajay · Devendra Kumar · SKJ<br>IO Leads — Prepurchase
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- OVERVIEW -->
+    <div class="page active visible" id="p-overview"><div class="wrap">
+      <div class="eyebrow">Autonomous Procurement &amp; Execution Engine</div>
+      <h1 class="title">Prepurchase procurement<br>that runs itself.</h1>
+      <p class="lead">
+        APEX automates the entire procurement lifecycle — from forecasting demand to getting tickets live on the Frontend. Humans stay in control of decisions that require judgment, while repetitive operational work is handled end-to-end by the system.
+      </p>
+
+      <div class="stats">
+        <div class="stat"><div class="n">$198.8M</div><div class="l">Capital invested in prepurchase since 2019</div></div>
+        <div class="stat"><div class="n amber">$6.8M</div><div class="l">Loss Liability — ~3.4% of that capital</div></div>
+        <div class="stat"><div class="n red">168</div><div class="l">Genuine stockouts a year on top sellers</div></div>
+        <div class="stat"><div class="n red">15%</div><div class="l">Of purchase orders never reach inventory</div></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">~$40–50M</div><div class="l">Capital deployed per year today</div></div>
+        <div class="stat"><div class="n">2,386</div><div class="l">Purchase orders a year — every one by hand</div></div>
+        <div class="stat"><div class="n purp">~1,650</div><div class="l">Hours of manual work a year (~1 FTE)</div></div>
+        <div class="stat"><div class="n green">Logged</div><div class="l">Every ticket via an encrypted, no-download path</div></div>
+      </div>
+    </div></div>
+
+    <!-- PROBLEM -->
+    <div class="page" id="p-problem"><div class="wrap">
+      <div class="eyebrow">The Problem</div>
+      <h1 class="title">Manual, slow, and hard<br>to see when it breaks.</h1>
+      <p class="lead">
+        Prepurchase has scaled to ~$40–50M of capital deployed a year — $198.8M since 2019 — and today every restock is done by hand. As we add suppliers, cities and products, that manual work scales with it, creating three costly problems.
+      </p>
+
+      <div class="pcards">
+        <div class="pcard"><div class="pn">$6.8M</div><div class="pt">Loss Liability</div><div class="pd">What we lose on stock that doesn't sell — about 3.4% of capital invested. Low, but avoidable: smarter, demand-based buying brings it down further.</div></div>
+        <div class="pcard"><div class="pn">168</div><div class="pt">Stockouts a year</div><div class="pd">Genuine stockouts on high-demand products. They sell out not because demand dropped, but because restocking didn't move fast enough — lost bookings on proven sellers.</div></div>
+        <div class="pcard"><div class="pn">15%</div><div class="pt">Procurement blind spots</div><div class="pd">15% of purchase orders never make it into inventory. They stall between approval, payment, supplier, or upload — with little visibility into where it broke.</div></div>
+      </div>
+
+      <p class="kicker">As prepurchase grows, all three problems scale with it. <strong>The team's capacity becomes the limit on how much inventory we can safely and profitably manage.</strong></p>
+    </div></div>
+
+    <!-- SOLUTION -->
+    <div class="page" id="p-solution"><div class="wrap">
+      <div class="eyebrow">The Solution</div>
+      <h1 class="title">One system, the<br>whole lifecycle.</h1>
+      <p class="lead">
+        APEX runs the full procurement lifecycle for email suppliers. Predictable steps run on their own; a person steps in only where a real decision is needed.
+      </p>
+
+      <div class="flow">
+        <div class="flow-tag">▶ How a restock flows through APEX</div>
+        <div class="stages">
+          <div class="stg"><div class="num">1</div><div class="sn">Forecast &amp; flag shortfall</div><div class="tag a">AUTO</div></div>
+          <div class="stg"><div class="num">2</div><div class="sn">Create purchase order</div><div class="tag a">AUTO</div></div>
+          <div class="stg"><div class="num">3</div><div class="sn">Approve by rules</div><div class="tag h">ON FAIL</div></div>
+          <div class="stg"><div class="num">4</div><div class="sn">Payment</div><div class="tag h">FINANCE</div></div>
+          <div class="stg"><div class="num">5</div><div class="sn">Email + follow up</div><div class="tag a">AUTO</div></div>
+          <div class="stg"><div class="num">6</div><div class="sn">Ingest tickets</div><div class="tag a">AUTO</div></div>
+          <div class="stg"><div class="num">7</div><div class="sn">Reconcile + upload</div><div class="tag a">AUTO</div></div>
+        </div>
+        <div class="flow-foot">
+          <div class="ff">Approvals run on rules — a failed rule goes to a person. <b>Payment is actioned by Finance.</b> Email through upload runs on its own unless something breaks.</div>
+          <div class="legend">
+            <div class="leg"><span class="d g"></span>Automated</div>
+            <div class="leg"><span class="d a"></span>Person steps in</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="band">
+        <div class="bi"><svg viewBox="0 0 24 24" fill="none" stroke="#6C5CE7" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div>
+          <div class="bt">Encrypted, logged, no manual downloads</div>
+          <div class="bd">Tickets arrive in every format — QR codes, barcodes, PDFs, URLs, media codes. APEX reads and processes them automatically and pushes inventory live through an encrypted, access-logged path. Nobody downloads a file by hand, and every ticket access is logged — a clean chain of custody and a full audit trail end to end.</div>
+        </div>
+      </div>
+
+      <div class="dash-row">
+        <div class="dash"><div class="dn"><span class="dpill"></span>Purchase Orders</div><div class="dd">Forecasting, execution, approvals and order tracking — the engine room.</div></div>
+        <div class="dash"><div class="dn"><span class="dpill"></span>Add PO</div><div class="dd">Raise a purchase order manually, with APEX automation behind it.</div></div>
+        <div class="dash"><div class="dn"><span class="dpill"></span>Vendor Tours</div><div class="dd">Supply-health view: active, in progress, on hold, off audit.</div></div>
+        <div class="dash"><div class="dn"><span class="dpill"></span>Suppliers</div><div class="dd">Every vendor and all their associated tours in one place.</div></div>
+      </div>
+    </div></div>
+
+    <!-- METRICS -->
+    <div class="page" id="p-metrics"><div class="wrap">
+      <div class="eyebrow">What Moves</div>
+      <h1 class="title">Two numbers that decide<br>prepurchase profit.</h1>
+      <p class="lead">
+        APEX moves the two metrics that most directly drive prepurchase profitability — by fixing what causes them: slow restocking, and buying by habit instead of by demand.
+      </p>
+
+      <div class="mets">
+        <div class="met">
+          <div class="mh"><div class="mn">Stockout rate</div><div class="badge e">FROM INCIDENT DATA</div></div>
+          <div class="mvals">
+            <div class="blk"><div class="ml">Today</div><div class="mnow">168 / yr</div></div>
+            <div class="ar">→</div>
+            <div class="blk" style="text-align:right"><div class="ml">With APEX</div><div class="mfut">~34 / yr</div></div>
+          </div>
+          <div class="mtext">Every time a product hits zero while demand is still there, we lose revenue on a proven seller. By forecasting and restocking before inventory runs out, APEX targets a <strong>~80% reduction</strong> in genuine stockouts.</div>
+        </div>
+        <div class="met">
+          <div class="mh"><div class="mn">Loss Liability</div><div class="badge m">MEASURED</div></div>
+          <div class="mvals">
+            <div class="blk"><div class="ml">Since 2019</div><div class="mnow">$6.8M</div></div>
+            <div class="ar">→</div>
+            <div class="blk" style="text-align:right"><div class="ml">Of capital</div><div class="mfut">~3.4%</div></div>
+          </div>
+          <div class="mtext">$6.8M lost on stock that didn't sell — about 3.4% of the $198.8M we've invested. Low, but avoidable: APEX buys to demand, not habit, targeting <strong>~30–50% lower (~$0.5–1.5M a year).</strong></div>
+        </div>
+      </div>
+
+      <p class="kicker">Both get worse as prepurchase grows. <strong>Fixing them now is what lets the model scale.</strong></p>
+    </div></div>
+
+    <!-- IMPACT -->
+    <div class="page" id="p-impact"><div class="wrap">
+      <div class="eyebrow">If We Nail It</div>
+      <h1 class="title">What materially changes.</h1>
+      <p class="lead">
+        At today's scale, APEX delivers clear operational and financial wins — and a bigger strategic one underneath them.
+      </p>
+
+      <div class="imp">
+        <div class="icard"><div class="iv g">$1.3–1.8M</div><div><div class="il">Loss Liability recovered</div><div class="id">The anchor — measured. Buying to demand cuts the over-purchasing that turns into Loss Liability.</div></div></div>
+        <div class="icard"><div class="iv">168→34</div><div><div class="il">Fewer stockouts a year</div><div class="id">~80% fewer, by restocking before products hit zero — protecting revenue on our best sellers.</div></div></div>
+        <div class="icard"><div class="iv">9.5→4d</div><div><div class="il">Faster procurement turnaround</div><div class="id">Average time from need to live inventory more than halves through automated orchestration and follow-ups.</div></div></div>
+        <div class="icard"><div class="iv">~1,650h</div><div><div class="il">Manual hours freed a year</div><div class="id">About one person's time moved off repetitive work and onto expanding coverage.</div></div></div>
+      </div>
+
+      <div class="strat">
+        <div class="st">The bigger change is strategic</div>
+        <div class="sd">Today, prepurchase growth is capped by how much the team can manually handle — every new supplier, product or city adds workload. APEX turns procurement into a <strong>system instead of a people-dependent process</strong>, so Headout can grow coverage and supplier participation with the same operational footprint. At its core, this is <strong>working-capital discipline</strong> on the one part of the business that spends cash before it sells: buy to demand, hold less, lose less.</div>
+      </div>
+    </div></div>
+
+    <!-- PROOF -->
+    <div class="page" id="p-proof"><div class="wrap">
+      <div class="eyebrow">Proof of Work</div>
+      <h1 class="title">A working tool,<br>not a mockup.</h1>
+      <p class="lead">
+        A working end-to-end tool, not a mockup — running today across four dashboards. For an email supplier, you can watch a restock run the whole loop on its own.
+      </p>
+
+      <div class="work-grid">
+        <div class="wgroup">
+          <div class="wt">Forecasting &amp; reordering</div>
+          <div class="witem"><span class="wcheck">✓</span>Daily forecasting across every vendor-tour-pax</div>
+          <div class="witem"><span class="wcheck">✓</span>Auto-flags products that need restocking</div>
+          <div class="witem"><span class="wcheck">✓</span>Manual "forecast this allotment" trigger</div>
+        </div>
+        <div class="wgroup">
+          <div class="wt">Procurement &amp; payment</div>
+          <div class="witem"><span class="wcheck">✓</span>Auto-generates POs from past allotment data</div>
+          <div class="witem"><span class="wcheck">✓</span>Rule-based approvals, routes to Finance if they fail</div>
+          <div class="witem"><span class="wcheck">✓</span>Picks pay-before vs pay-after and raises the task</div>
+        </div>
+        <div class="wgroup">
+          <div class="wt">Supplier communication</div>
+          <div class="witem"><span class="wcheck">✓</span>Auto-emails the supplier on PO creation</div>
+          <div class="witem"><span class="wcheck">✓</span>LLM reads replies — tickets vs queries</div>
+          <div class="witem"><span class="wcheck">✓</span>Routes anything unusual to Inventory Ops</div>
+        </div>
+        <div class="wgroup">
+          <div class="wt">Tickets &amp; upload</div>
+          <div class="witem"><span class="wcheck">✓</span>Handles QR, barcode, URL, PDF, media codes</div>
+          <div class="witem"><span class="wcheck">✓</span>Builds the upload sheet and pushes to PPDB</div>
+          <div class="witem"><span class="wcheck">✓</span>Updates expiry/pricing, flags mismatches</div>
+        </div>
+        <div class="wgroup">
+          <div class="wt">Validation</div>
+          <div class="witem"><span class="wcheck">✓</span>Confirms inventory is live on the Frontend</div>
+          <div class="witem"><span class="wcheck">✓</span>Closes the order only once it's verified</div>
+        </div>
+        <div class="wgroup">
+          <div class="wt">Shipping first</div>
+          <div class="witem"><span class="wcheck">✓</span>The upload loop on email suppliers, in copilot mode</div>
+          <div class="witem"><span class="wcheck">✓</span>Used by the Inventory Ops team it frees up</div>
+        </div>
+      </div>
+
+      <div class="next-vision">
+        <div class="nbox">
+          <div class="nt">What's next</div>
+          <div class="nitem"><span class="na">→</span>ML-powered forecasting from the Data team</div>
+          <div class="nitem"><span class="na">→</span>End-to-end portal procurement</div>
+          <div class="nitem"><span class="na">→</span>More lanes — virtual cards and beyond</div>
+          <div class="nitem"><span class="na">→</span>Smarter supplier-query resolution</div>
+          <div class="nitem"><span class="na">→</span>Supplier scorecards &amp; procurement analytics</div>
+        </div>
+        <div class="nbox vision">
+          <div class="nt">The vision</div>
+          <div class="vtext">APEX becomes the operating system for prepurchase procurement —</div>
+          <div class="vflow">Forecast → Procure → Pay → Collect tickets → Upload → Verify</div>
+          <div class="vtext">— with minimal human intervention and complete auditability. Each new lane is the same spine with a different buying step plugged in.</div>
+        </div>
+      </div>
+    </div></div>
+
+  </div>
+</div>
+
+<script>
+const items=document.querySelectorAll('.nav-item');
+const pages=document.querySelectorAll('.page');
+items.forEach(it=>it.addEventListener('click',()=>{
+  const t=it.dataset.p;
+  items.forEach(n=>n.classList.remove('active'));
+  it.classList.add('active');
+  pages.forEach(p=>p.classList.remove('active','visible'));
+  const tp=document.getElementById('p-'+t);
+  tp.classList.add('active');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>tp.classList.add('visible')));
+  tp.scrollTop=0;
+}));
+</script>
+</body>
+</html>
